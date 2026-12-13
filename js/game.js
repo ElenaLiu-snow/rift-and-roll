@@ -16,6 +16,16 @@
     return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
+  /* 轻量产品埋点（接入 Umami 后自动上报，未配置时静默跳过） */
+  function track(event, data) {
+    try {
+      if (window.umami && typeof window.umami.track === 'function') {
+        if (data) window.umami.track(event, data);
+        else window.umami.track(event);
+      }
+    } catch {}
+  }
+
   function clearTimer() {
     if (timerId) { clearInterval(timerId); timerId = null; }
   }
@@ -127,7 +137,10 @@
       </div>
     `);
     document.getElementById('timer-toggle').onchange = (e) => { timerOn = e.target.checked; };
-    document.getElementById('start-btn').onclick = showCrate;
+    document.getElementById('start-btn').onclick = () => {
+      track('start_game');
+      showCrate();
+    };
   }
 
   /* ==================== 1b. 双人搭子接力邀请页 ==================== */
@@ -163,6 +176,7 @@
     `);
 
     document.getElementById('accept-coop').onclick = () => {
+      track('start_side', { band: band.id, side: mySideKey, coop: true });
       state = E.initState(band, mySideKey);
       showStation();
     };
@@ -204,10 +218,14 @@
 
     document.getElementById('back-title').onclick = showTitle;
     app.querySelectorAll('.sleeve.live').forEach((btn) => {
-      btn.onclick = () => showSideSelect(btn.dataset.id);
+      btn.onclick = () => {
+        track('select_band', { band: btn.dataset.id });
+        showSideSelect(btn.dataset.id);
+      };
     });
     app.querySelectorAll('.sleeve.soon').forEach((btn) => {
       btn.onclick = () => {
+        track('vote_soon', { band: btn.dataset.id });
         const n = voteSoonBand(btn.dataset.id, btn.dataset.name);
         btn.querySelector('.sticker').textContent = `催更 ${n}`;
       };
@@ -251,6 +269,7 @@
     document.getElementById('back-crate').onclick = showCrate;
     app.querySelectorAll('.side-card').forEach((card) => {
       card.onclick = () => {
+        track('start_side', { band: band.id, side: card.dataset.side, coop: false });
         state = E.initState(band, card.dataset.side);
         showStation();
       };
@@ -550,6 +569,7 @@
     const arche = cfg.archetypes[ak];
     const endObj = cfg.endings[endKey];
     const totalUnlocked = saveEnding(band.id, state.sideKey, endKey);
+    track('complete_game', { band: band.id, side: state.sideKey, ending: endKey, archetype: arche.name, coop: !!coop });
 
     const isLocal = ['localhost', '127.0.0.1', ''].includes(location.hostname);
     const liveBaseUrl = isLocal && cfg.publicUrl ? cfg.publicUrl : `${location.origin}${location.pathname}`;
@@ -598,7 +618,7 @@
       <div class="save-tip">长按上方图片保存，或点击下方按钮下载</div>
       <button class="btn block coop-btn" id="share-coop">🔗 甩给搭子，让 TA 演 ${esc(opp.name)} 决定散不散伙</button>
       <div class="actions">
-        <a class="btn" download="rift-and-roll-${band.id}-${state.sideKey}.png" href="${dataUrl}">⬇ 保存卡片</a>
+        <a class="btn" id="save-card" download="rift-and-roll-${band.id}-${state.sideKey}.png" href="${dataUrl}">⬇ 保存卡片</a>
         <button class="btn ghost" id="replay-side">↻ 重玩另一视角</button>
       </div>
       <button class="btn ghost block" id="back-to-crate" style="margin-top:10px;">← 回唱片箱</button>
@@ -608,7 +628,11 @@
       </div>
     `);
 
+    document.getElementById('save-card').onclick = () => {
+      track('save_card', { band: band.id, side: state.sideKey });
+    };
     document.getElementById('share-coop').onclick = async () => {
+      track('share_coop', { band: band.id, side: state.sideKey });
       try {
         await navigator.clipboard.writeText(coopUrl);
         showToast(`✅ 已复制链接！发给搭子，TA 演完 ${opp.name} 就能双盲对账`);
@@ -621,6 +645,10 @@
   }
 
   const incoming = parseCoopFromUrl();
-  if (incoming) showCoopInvite(incoming);
-  else showTitle();
+  if (incoming) {
+    track('coop_landing', { band: incoming.b, from_side: incoming.s });
+    showCoopInvite(incoming);
+  } else {
+    showTitle();
+  }
 })();
