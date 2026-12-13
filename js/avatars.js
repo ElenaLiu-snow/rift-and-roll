@@ -20,9 +20,9 @@ window.RRAvatars = (function () {
     waters: { src: 'assets/avatars/waters.jpg', alt: 'Roger Waters' },
     gilmour: { src: 'assets/avatars/gilmour.jpg', alt: 'David Gilmour' },
     densmore: { src: 'assets/avatars/densmore.jpg', alt: 'John Densmore' },
-    manzarek: { src: 'assets/avatars/manzarek.svg', alt: 'Ray Manzarek' },
-    pete: { src: 'assets/avatars/pete.svg', alt: 'Pete Doherty' },
-    carl: { src: 'assets/avatars/carl.svg', alt: 'Carl Barât' }
+    manzarek: { src: 'assets/avatars/manzarek.jpg', alt: 'Ray Manzarek' },
+    pete: { src: 'assets/avatars/pete.jpg', alt: 'Pete Doherty' },
+    carl: { src: 'assets/avatars/carl.jpg', alt: 'Carl Barât' }
   };
 
   const api = {};
