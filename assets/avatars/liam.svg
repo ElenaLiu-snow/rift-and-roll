@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" shape-rendering="crispEdges">
+  <rect width="32" height="32" fill="#4f749b"/>
+  <!-- Iconic Oasis mod hair -->
+  <rect x="9" y="5" width="14" height="2" fill="#231710"/>
+  <rect x="7" y="7" width="18" height="9" fill="#231710"/>
+  <rect x="9" y="6" width="14" height="4" fill="#4a3121"/>
+  <rect x="10" y="7" width="10" height="2" fill="#63422c"/>
+  <!-- Face -->
+  <rect x="9" y="11" width="14" height="10" fill="#f0c29e"/>
+  <rect x="11" y="21" width="10" height="1" fill="#231710"/>
+  <!-- Fringe & thick Gallagher brows -->
+  <rect x="9" y="10" width="14" height="2" fill="#4a3121"/>
+  <rect x="10" y="12" width="5" height="1" fill="#231710"/>
+  <rect x="17" y="12" width="5" height="1" fill="#231710"/>
+  <!-- Round sunglasses -->
+  <rect x="10" y="13" width="5" height="4" fill="#141414"/>
+  <rect x="17" y="13" width="5" height="4" fill="#141414"/>
+  <rect x="15" y="14" width="2" height="1" fill="#9a8b68"/>
+  <rect x="11" y="14" width="2" height="1" fill="#4b5a69"/>
+  <rect x="18" y="14" width="2" height="1" fill="#4b5a69"/>
+  <!-- Nose & swagger smirk -->
+  <rect x="15" y="17" width="2" height="1" fill="#d9a17a"/>
+  <rect x="13" y="19" width="6" height="1" fill="#9c5d42"/>
+  <!-- Iconic Olive Parka with high collar -->
+  <rect x="9" y="21" width="14" height="3" fill="#2b3a24"/>
+  <rect x="5" y="23" width="22" height="9" fill="#2b3a24"/>
+  <rect x="6" y="24" width="20" height="8" fill="#445c38"/>
+  <rect x="10" y="22" width="12" height="2" fill="#567247"/>
+  <rect x="15" y="24" width="2" height="8" fill="#2b3a24"/>
+  <rect x="14" y="25" width="1" height="1" fill="#e8b44a"/>
+  <rect x="17" y="25" width="1" height="1" fill="#e8b44a"/>
+</svg>

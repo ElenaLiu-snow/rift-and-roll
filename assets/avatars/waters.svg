@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" shape-rendering="crispEdges">
+  <rect width="32" height="32" fill="#3a4a63"/>
+  <!-- Silver-grey swept hair -->
+  <rect x="9" y="5" width="14" height="2" fill="#525761"/>
+  <rect x="7" y="7" width="18" height="8" fill="#525761"/>
+  <rect x="9" y="6" width="14" height="4" fill="#9ea6b3"/>
+  <rect x="11" y="6" width="9" height="2" fill="#c7cdd6"/>
+  <!-- Sharp long face -->
+  <rect x="9" y="10" width="14" height="11" fill="#e8bda0"/>
+  <rect x="11" y="21" width="10" height="1" fill="#2c2420"/>
+  <!-- Intense furrowed brows & piercing eyes -->
+  <rect x="10" y="12" width="4" height="1" fill="#525761"/>
+  <rect x="18" y="12" width="4" height="1" fill="#525761"/>
+  <rect x="11" y="14" width="2" height="2" fill="#221f24"/>
+  <rect x="19" y="14" width="2" height="2" fill="#221f24"/>
+  <rect x="11" y="14" width="1" height="1" fill="#ffffff"/>
+  <rect x="19" y="14" width="1" height="1" fill="#ffffff"/>
+  <!-- Strong nose & stern mouth -->
+  <rect x="15" y="15" width="2" height="3" fill="#cfa082"/>
+  <rect x="13" y="19" width="6" height="1" fill="#8c5442"/>
+  <!-- Signature black t-shirt -->
+  <rect x="13" y="21" width="6" height="2" fill="#d9ab8c"/>
+  <rect x="5" y="23" width="22" height="9" fill="#121317"/>
+  <rect x="6" y="24" width="20" height="8" fill="#202229"/>
+  <rect x="12" y="23" width="8" height="2" fill="#121317"/>
+</svg>
