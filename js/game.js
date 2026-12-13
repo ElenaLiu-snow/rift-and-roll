@@ -595,7 +595,7 @@
     render(`
       <div class="kicker center">${coop ? '2P CO-OP · 双人对账结果卡' : 'SIDE B · YOUR RECORD'}</div>
       <img class="result-img" src="${dataUrl}" alt="${esc(arche.name)} 结果卡" />
-      <div class="save-tip">长按上方图片保存，或点击下方按钮下载（3:4 适配小红书 / 朋友圈）</div>
+      <div class="save-tip">长按上方图片保存，或点击下方按钮下载</div>
       <button class="btn block coop-btn" id="share-coop">🔗 甩给搭子，让 TA 演 ${esc(opp.name)} 决定散不散伙</button>
       <div class="actions">
         <a class="btn" download="rift-and-roll-${band.id}-${state.sideKey}.png" href="${dataUrl}">⬇ 保存卡片</a>
