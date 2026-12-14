@@ -99,8 +99,8 @@ window.RRCard = (function () {
     ctx.font = `700 70px ${F.en}`; ctx.fillText(d.title, 56, 92);
     ctx.fillStyle = C.mustard; ctx.font = `italic 30px ${F.en}`; ctx.fillText(d.subtitle, 58, 130);
     ctx.textAlign = 'right'; ctx.fillStyle = '#f6eedc'; ctx.globalAlpha = .75;
-    ctx.font = `20px ${F.sans}`; ctx.fillText(d.tagline, W - 56, 92);
-    ctx.font = `18px ${F.type}`; ctx.fillText(`${d.bandName} · ${d.setting}`, W - 56, 128);
+    ctx.font = `19px ${F.sans}`; ctx.fillText(d.isEn ? 'Rock’s Infamous Feuds · Reunion Therapy' : d.tagline, W - 56, 90, 460);
+    ctx.font = `18px ${F.type}`; ctx.fillText(`${d.bandName} · ${d.setting}`, W - 56, 126, 460);
     ctx.globalAlpha = 1;
 
     // 唱片 + 封套
@@ -205,14 +205,14 @@ window.RRCard = (function () {
     }
 
     // 底栏：史实对照 + 导流入口
-    ctx.fillStyle = C.dark; ctx.fillRect(0, 1344, W, 96);
+    ctx.fillStyle = C.dark; ctx.fillRect(0, 1332, W, 108);
     ctx.textAlign = 'left';
-    ctx.fillStyle = C.mustard; ctx.font = `700 18px ${F.type}`; ctx.fillText('📼 REALITY CHECK', 56, 1374);
-    ctx.fillStyle = '#f6eedc'; ctx.font = `21px ${F.sans}`;
-    drawLines(ctx, d.history, 56, 1404, W - 112, 26, 1);
-    ctx.fillStyle = C.mustard; ctx.globalAlpha = .85; ctx.font = `700 15px ${F.type}`; ctx.textAlign = 'left';
+    ctx.fillStyle = C.mustard; ctx.font = `700 17px ${F.type}`; ctx.fillText('📼 REALITY CHECK', 56, 1358);
+    ctx.fillStyle = '#f6eedc'; ctx.font = `${d.isEn ? 18 : 20}px ${F.sans}`;
+    drawLines(ctx, d.history, 56, 1384, W - 112, 22, 2);
+    ctx.fillStyle = C.mustard; ctx.globalAlpha = .85; ctx.font = `700 14px ${F.type}`; ctx.textAlign = 'left';
     ctx.fillText(d.qrDisplay || d.url || 'RIFT & ROLL', 56, 1430);
-    ctx.fillStyle = '#f6eedc'; ctx.globalAlpha = .45; ctx.font = `14px ${F.sans}`; ctx.textAlign = 'right';
+    ctx.fillStyle = '#f6eedc'; ctx.globalAlpha = .45; ctx.font = `13px ${F.sans}`; ctx.textAlign = 'right';
     ctx.fillText(d.disclaimer, W - 56, 1430); ctx.globalAlpha = 1;
 
     noise(ctx, 26);
