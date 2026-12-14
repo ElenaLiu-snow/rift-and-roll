@@ -175,10 +175,10 @@ window.RRCard = (function () {
         qr.addData(d.qrUrl);
         qr.make();
         const n = qr.getModuleCount();
-        const boxSize = 152;
+        const boxSize = 148;
         const bx = W - 56 - boxSize;
-        const by = 1172;
-        const pad = 12;
+        const by = 1152;
+        const pad = 11;
         const cell = (boxSize - pad * 2) / n;
 
         ctx.save();
