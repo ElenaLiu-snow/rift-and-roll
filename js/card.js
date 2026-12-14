@@ -53,16 +53,21 @@ window.RRCard = (function () {
     ctx.beginPath(); ctx.arc(cx, cy, 8, 0, Math.PI * 2); ctx.fillStyle = '#0c0a09'; ctx.fill();
     ctx.restore();
   }
-  function stamp(ctx, x, y, title, en, color) {
+  function stamp(ctx, x, y, title, en, color, subLabel) {
     ctx.save(); ctx.translate(x, y); ctx.rotate(-0.16);
-    ctx.font = `900 46px ${F.cn}`;
-    const w = Math.max(ctx.measureText(title).width + 60, 250);
+    let sz = 44;
+    ctx.font = `900 ${sz}px ${F.cn}`;
+    while (ctx.measureText(title).width > 240 && sz > 22) {
+      sz -= 2;
+      ctx.font = `900 ${sz}px ${F.cn}`;
+    }
+    const w = Math.max(ctx.measureText(title).width + 52, 240);
     ctx.strokeStyle = color; ctx.lineWidth = 6; ctx.strokeRect(-w / 2, -62, w, 124);
     ctx.lineWidth = 2; ctx.strokeRect(-w / 2 + 10, -52, w - 20, 104);
     ctx.fillStyle = color; ctx.textAlign = 'center';
     ctx.fillText(title, 0, 8);
-    ctx.font = `700 17px ${F.type}`; ctx.fillText(en, 0, 38);
-    ctx.font = `700 15px ${F.type}`; ctx.fillText('· 终章结局 ·', 0, -32);
+    ctx.font = `700 16px ${F.type}`; ctx.fillText(en, 0, 38, w - 30);
+    ctx.font = `700 14px ${F.type}`; ctx.fillText(subLabel || '· 终章结局 ·', 0, -32, w - 30);
     ctx.restore();
   }
   function sticker(ctx, x, y, r, top, mid, bottom) {
@@ -107,7 +112,7 @@ window.RRCard = (function () {
     ctx.fillStyle = 'rgba(255,255,255,.06)';
     for (let i = 0; i < 420; i += 14) ctx.fillRect(56, 200 + i, 420, 6);
     ctx.fillStyle = '#f6eedc'; ctx.textAlign = 'left';
-    ctx.font = `700 22px ${F.type}`; ctx.fillText('YOU PLAYED', 86, 250);
+    ctx.font = `700 22px ${F.type}`; ctx.fillText(d.lblYouPlayed || 'YOU PLAYED', 86, 250);
     // 角色名自适应：过长时缩小字号，保证不超出封套（封套内宽约 330px）
     let nameSize = 64;
     ctx.font = `700 ${nameSize}px ${F.en}`;
@@ -116,26 +121,34 @@ window.RRCard = (function () {
       ctx.font = `700 ${nameSize}px ${F.en}`;
     }
     ctx.fillText(d.meName, 86, 320);
-    ctx.font = `24px ${F.sans}`; ctx.globalAlpha = .85; ctx.fillText(`对手 · ${d.oppName}`, 88, 362, 340); ctx.globalAlpha = 1;
+    ctx.font = `24px ${F.sans}`; ctx.globalAlpha = .85; ctx.fillText(d.lblOpp || `对手 · ${d.oppName}`, 88, 362, 340); ctx.globalAlpha = 1;
     ctx.font = `700 34px ${F.en}`; drawLines(ctx, d.bandName, 86, 540, 360, 40, 2);
     ctx.font = `22px ${F.sans}`; ctx.globalAlpha = .8; ctx.fillText(d.bandCn, 88, 590); ctx.globalAlpha = 1;
 
     // 结局印章 + 稀有度贴纸
-    stamp(ctx, 900, 300, d.endingName, d.endingEn, d.endingColor);
-    sticker(ctx, 915, 545, 88, '理论稀有度', d.rarity, '的路径');
+    stamp(ctx, 900, 300, d.endingName, d.endingEn, d.endingColor, d.lblStampSub);
+    sticker(ctx, 915, 545, 88, d.lblRarityTop || '理论稀有度', d.rarity, d.lblRarityBot || '的路径');
 
-    // 人格
+    // 人格（自适应字号，兼容中英文）
     ctx.textAlign = 'left'; ctx.fillStyle = C.soft;
-    ctx.font = `22px ${F.type}`; ctx.fillText('YOUR FEUD TYPE · 你的吵架人格', 56, 700);
-    ctx.fillStyle = C.ink; ctx.font = `900 118px ${F.cn}`; ctx.fillText(d.archeName, 50, 828);
+    ctx.font = `22px ${F.type}`; ctx.fillText(d.lblFeudType || 'YOUR FEUD TYPE · 你的吵架人格', 56, 700);
+    ctx.fillStyle = C.ink;
+    let archSize = d.isEn ? 92 : 118;
+    ctx.font = `900 ${archSize}px ${d.isEn ? F.en : F.cn}`;
+    while (ctx.measureText(d.archeName).width > W - 112 && archSize > 52) {
+      archSize -= 4;
+      ctx.font = `900 ${archSize}px ${d.isEn ? F.en : F.cn}`;
+    }
+    ctx.fillText(d.archeName, 52, 824);
     ctx.fillStyle = C.red; ctx.font = `700 26px ${F.type}`; ctx.fillText(d.archeEn.split('').join(' '), 58, 874);
-    ctx.fillStyle = C.ink; ctx.font = `36px ${F.cn}`; ctx.fillText(d.archeLine, 56, 934);
+    ctx.fillStyle = C.ink; ctx.font = `${d.isEn ? 30 : 36}px ${d.isEn ? F.en : F.cn}`; drawLines(ctx, d.archeLine, 56, 932, W - 112, 38, 1);
 
     // 三项指标
-    const bars = [['🔥 爽度', d.s, C.mustard], ['🤝 情分', d.b, C.teal], ['🧠 清醒', d.r, C.orange]];
+    const stNames = d.statLabels || ['🔥 爽度', '🤝 情分', '🧠 清醒'];
+    const bars = [[stNames[0], d.s, C.mustard], [stNames[1], d.b, C.teal], [stNames[2], d.r, C.orange]];
     bars.forEach(([label, v, col], i) => {
       const y = 990 + i * 52;
-      ctx.fillStyle = C.ink; ctx.font = `26px ${F.sans}`; ctx.textAlign = 'left'; ctx.fillText(label, 56, y + 22);
+      ctx.fillStyle = C.ink; ctx.font = `24px ${F.sans}`; ctx.textAlign = 'left'; ctx.fillText(label, 56, y + 22);
       ctx.fillStyle = 'rgba(42,31,23,.12)'; ctx.fillRect(210, y, 700, 26);
       for (let x = 0; x < 700 * v / 100; x += 16) { ctx.fillStyle = col; ctx.fillRect(210 + x, y, 12, 26); }
       ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.strokeRect(210, y, 700, 26);
@@ -144,16 +157,16 @@ window.RRCard = (function () {
 
     // 曲目单 = 你的选择
     ctx.textAlign = 'left'; ctx.fillStyle = C.soft; ctx.font = `20px ${F.type}`;
-    ctx.fillText('TRACKLIST · 你的回答', 56, 1170);
-    ctx.fillStyle = C.ink; ctx.font = `23px ${F.sans}`;
+    ctx.fillText(d.lblTracklist || 'TRACKLIST · 你的回答', 56, 1170);
+    ctx.fillStyle = C.ink; ctx.font = `22px ${F.sans}`;
     const tl = d.picks.map((p, i) => `${['A1', 'A2', 'A3', 'B1', 'B2'][i]} ${p}`).join('  ');
     drawLines(ctx, tl, 56, 1204, W - 280, 30, 2);
 
     // 灵魂吵架搭子 + 真实可扫二维码（黑胶贴纸风）
-    ctx.fillStyle = C.ink; ctx.font = `700 28px ${F.cn}`;
-    ctx.fillText(`灵魂吵架搭子：${d.match}`, 56, 1264);
-    ctx.fillStyle = C.soft; ctx.font = `21px ${F.sans}`;
-    drawLines(ctx, d.matchWhy, 56, 1300, W - 260, 28, 2);
+    ctx.fillStyle = C.ink; ctx.font = `700 27px ${d.isEn ? F.en : F.cn}`;
+    ctx.fillText(d.lblMatch || `灵魂吵架搭子：${d.match}`, 56, 1264);
+    ctx.fillStyle = C.soft; ctx.font = `20px ${F.sans}`;
+    drawLines(ctx, d.matchWhy, 56, 1300, W - 260, 27, 2);
 
     // 右下角真实可扫二维码（含留白 quiet zone）
     if (typeof window.qrcode === 'function' && d.qrUrl) {
@@ -186,7 +199,7 @@ window.RRCard = (function () {
         ctx.fillStyle = C.ink;
         ctx.textAlign = 'center';
         ctx.font = `700 15px ${F.sans}`;
-        ctx.fillText('扫码测你的吵架人格', bx + boxSize / 2, by + boxSize + 15);
+        ctx.fillText(d.lblQr || '扫码测你的吵架人格', bx + boxSize / 2, by + boxSize + 15);
         ctx.restore();
       } catch {}
     }

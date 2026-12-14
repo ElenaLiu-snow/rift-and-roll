@@ -1,29 +1,65 @@
-/* 主流程控制器：标题 -> 唱片箱 -> 选边 -> 4 站对话 -> 终章双盲 -> 结果卡 + 异步双人搭子模式 */
+/* 主流程控制器：支持 中/EN 双语切换 + 标题 -> 唱片箱 -> 选边 -> 4 站对话 -> 终章双盲 -> 结果卡 + 异步双人搭子模式 */
 (function () {
   const cfg = window.RR_CONFIG;
   const E = window.RREngine;
+  const I = window.RR_I18N;
   const app = document.getElementById('app');
 
   const STORAGE_KEY = 'rr_collection_v1';
   const VOTES_KEY = 'rr_votes_v1';
   let state = null;
   let coop = null;       // { b: bandId, s: friendSideKey, c: friendCardKey, a: friendArcheName }
-  let timerOn = false;   // 默认关闭限时，方便安心看梗和史实
+  let timerOn = false;
   let timerId = null;
   let rarityCache = {};
+  let currentView = { fn: null, args: [] };
+
+  function U() { return I.ui(); }
+  function isEn() { return I.getLang() === 'en'; }
 
   function esc(s) {
     return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
-  /* 轻量产品埋点（接入 Umami 后自动上报，未配置时静默跳过） */
+  /* 轻量产品埋点（修复 defer 脚本尚未加载完导致的 coop_landing 漏报） */
   function track(event, data) {
-    try {
-      if (window.umami && typeof window.umami.track === 'function') {
-        if (data) window.umami.track(event, data);
-        else window.umami.track(event);
-      }
-    } catch {}
+    const payload = Object.assign({ lang: I.getLang() }, data || {});
+    const send = () => {
+      try {
+        if (window.umami && typeof window.umami.track === 'function') {
+          window.umami.track(event, payload);
+          return true;
+        }
+      } catch {}
+      return false;
+    };
+    if (!send()) {
+      window.addEventListener('load', () => { setTimeout(send, 200); }, { once: true });
+    }
+  }
+
+  /* 顶部悬浮语言切换按钮 */
+  function ensureLangButton() {
+    let btn = document.getElementById('lang-switch');
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.id = 'lang-switch';
+      btn.className = 'lang-switch';
+      document.body.appendChild(btn);
+      btn.onclick = () => {
+        const next = isEn() ? 'zh' : 'en';
+        I.setLang(next);
+        track('switch_lang', { to: next });
+        updateLangButton();
+        if (currentView.fn) currentView.fn.apply(null, currentView.args);
+      };
+    }
+    updateLangButton();
+  }
+
+  function updateLangButton() {
+    const btn = document.getElementById('lang-switch');
+    if (btn) btn.textContent = isEn() ? '中文' : 'EN';
   }
 
   function clearTimer() {
@@ -60,7 +96,7 @@
     const votes = loadJson(VOTES_KEY);
     votes[bandId] = (votes[bandId] || 0) + 1;
     try { localStorage.setItem(VOTES_KEY, JSON.stringify(votes)); } catch {}
-    showToast(`📮 已催更 ${bandName}（你已投 ${votes[bandId]} 票）`);
+    showToast(U().voteToast(bandName, votes[bandId]));
     return votes[bandId];
   }
 
@@ -73,25 +109,27 @@
   }
 
   function finalCardsFor(band) {
-    return band.finalCards || cfg.finalCards;
+    return band.finalCards || U().finalCards;
   }
 
   function typeText(el, text, speed, done) {
     el.classList.add('caret');
+    const step = isEn() ? 3 : 2;
     let i = 0;
     const id = setInterval(() => {
-      i += 2;
+      i += step;
       el.textContent = text.slice(0, i);
       if (i >= text.length) {
         clearInterval(id);
         el.classList.remove('caret');
         if (done) done();
       }
-    }, speed || 22);
+    }, speed || 18);
   }
 
   function render(html) {
     clearTimer();
+    ensureLangButton();
     app.innerHTML = `<div class="screen">${html}</div>`;
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -102,38 +140,40 @@
     if (!q) return null;
     const data = E.decodeCoop(q);
     if (!data || !data.b || !data.s || !data.c) return null;
-    const band = window.RR_BANDS[data.b];
+    const band = I.getBand(data.b);
     if (!band || !band.sides[data.s]) return null;
     return data;
   }
 
   /* ==================== 1. 标题页 ==================== */
   function showTitle() {
+    currentView = { fn: showTitle, args: [] };
     coop = null;
+    const u = U();
     render(`
       <div class="title-wrap">
         <div class="vinyl">
           <div class="label"><span>RIFT<br>&amp; ROLL</span></div>
         </div>
         <h1 class="logo">RIFT <span class="amp">&amp;</span> ROLL</h1>
-        <div class="sub">${esc(cfg.subtitle)}</div>
-        <p class="tagline">${esc(cfg.tagline)}</p>
+        <div class="sub">${esc(u.subtitle)}</div>
+        <p class="tagline">${esc(u.tagline)}</p>
 
         <div class="how">
-          <div>① 挑一张唱片，选定你想扮演的那一方</div>
-          <div>② 经历 <b>4 站对话</b>，从破冰互损到直面当年旧账</div>
-          <div>③ 终章<b>双盲亮牌</b>：你说了算，但和好不全由你决定</div>
-          <div>④ 领一张可保存的<b>吵架人格 × 史实对照卡</b>，还能甩给搭子接力</div>
+          <div>${u.how1}</div>
+          <div>${u.how2}</div>
+          <div>${u.how3}</div>
+          <div>${u.how4}</div>
         </div>
 
-        <button class="btn" id="start-btn">▶ 放上唱片 / START</button>
+        <button class="btn" id="start-btn">${esc(u.startBtn)}</button>
         <br />
         <label class="toggle">
           <input type="checkbox" id="timer-toggle" ${timerOn ? 'checked' : ''} />
-          开启限时模式（超时将自动选择沉默）
+          ${esc(u.timerToggle)}
         </label>
 
-        <p class="disclaimer">${esc(cfg.disclaimer)}</p>
+        <p class="disclaimer">${esc(u.disclaimer)}</p>
       </div>
     `);
     document.getElementById('timer-toggle').onchange = (e) => { timerOn = e.target.checked; };
@@ -145,8 +185,10 @@
 
   /* ==================== 1b. 双人搭子接力邀请页 ==================== */
   function showCoopInvite(data) {
+    currentView = { fn: showCoopInvite, args: [data] };
     coop = data;
-    const band = window.RR_BANDS[data.b];
+    const u = U();
+    const band = I.getBand(data.b);
     const friendSide = band.sides[data.s];
     const mySideKey = friendSide.opp;
     const friendChar = band.characters[friendSide.me];
@@ -154,24 +196,20 @@
 
     render(`
       <div class="title-wrap">
-        <div class="kicker">2P CO-OP · 双人双盲对账</div>
+        <div class="kicker">${esc(u.coopKicker)}</div>
         <h1 class="logo" style="font-size:42px;margin-top:14px;">RIFT <span class="amp">&amp;</span> ROLL</h1>
         <div class="paper coop-banner">
-          <div class="kicker" style="color:var(--red);">来自吵架搭子的战书</div>
-          <p class="premise" style="margin-top:8px;">
-            你的搭子刚刚演完了 <b>${esc(band.name)}</b> 的 <b>${esc(friendChar.name)}</b>${data.a ? `（测出「${esc(data.a)}」）` : ''}，并且已经封好了终章底牌。
-          </p>
-          <p class="premise">
-            现在轮到你扮演 <b>${esc(myChar.name)}</b>——终章亮牌时，系统将直接揭晓<b>你们俩的真实抉择</b>！
-          </p>
+          <div class="kicker" style="color:var(--red);">${esc(u.coopBannerTitle)}</div>
+          <p class="premise" style="margin-top:8px;">${u.coopBannerP1(esc(band.name), esc(friendChar.name), data.a ? esc(data.a) : '')}</p>
+          <p class="premise">${u.coopBannerP2(esc(myChar.name))}</p>
         </div>
         <div class="coop-avatar" style="margin:18px 0;">
           ${window.RRAvatars[myChar.avatar]()}
           <div style="font-family:var(--serif-en);font-size:22px;font-weight:700;margin-top:6px;">${esc(myChar.name)}</div>
           <div class="small">${esc(band.sides[mySideKey].blurb)}</div>
         </div>
-        <button class="btn block" id="accept-coop">▶ 接招！扮演 ${esc(myChar.name)}</button>
-        <button class="btn ghost block" id="skip-coop" style="margin-top:10px;">先自己随便逛逛</button>
+        <button class="btn block" id="accept-coop">${esc(u.acceptCoop(myChar.name))}</button>
+        <button class="btn ghost block" id="skip-coop" style="margin-top:10px;">${esc(u.skipCoop)}</button>
       </div>
     `);
 
@@ -188,14 +226,16 @@
 
   /* ==================== 2. 唱片箱 ==================== */
   function showCrate() {
+    currentView = { fn: showCrate, args: [] };
     coop = null;
+    const u = U();
     const votes = loadJson(VOTES_KEY);
     const liveCount = cfg.roster.filter((b) => b.status === 'live').length;
     const soonCount = cfg.roster.length - liveCount;
     const sleeves = cfg.roster.map((b) => {
       const live = b.status === 'live';
       const v = votes[b.id] || 0;
-      const badge = live ? 'PLAY' : (v > 0 ? `催更 ${v}` : '催更');
+      const badge = live ? 'PLAY' : u.voteBadge(v);
       return `
         <button class="sleeve ${live ? 'live' : 'soon'}" data-id="${b.id}" data-name="${esc(b.name)}" style="background:${b.color}">
           <span class="sticker">${badge}</span>
@@ -207,12 +247,12 @@
 
     render(`
       <div class="kicker">RECORD CRATE · ${liveCount} / ${cfg.roster.length} LIVE</div>
-      <h2 class="crate-head">选一张你想调解的唱片</h2>
-      <p class="small">已上架 ${liveCount} 支乐队完整双视角，点击灰色唱片可投票催更其余 ${soonCount} 支。</p>
+      <h2 class="crate-head">${esc(u.crateTitle)}</h2>
+      <p class="small">${esc(u.crateSub(liveCount, soonCount))}</p>
       <div class="crate">${sleeves}</div>
       <div style="margin-top:22px;display:flex;justify-content:space-between;align-items:center;">
-        <button class="btn ghost" id="back-title" style="padding:10px 14px;font-size:13px;">← 返回</button>
-        <span class="small">已解锁结局：${Object.keys(loadJson(STORAGE_KEY)).length}</span>
+        <button class="btn ghost" id="back-title" style="padding:10px 14px;font-size:13px;">${esc(u.back)}</button>
+        <span class="small">${esc(u.unlocked(Object.keys(loadJson(STORAGE_KEY)).length))}</span>
       </div>
     `);
 
@@ -227,15 +267,17 @@
       btn.onclick = () => {
         track('vote_soon', { band: btn.dataset.id });
         const n = voteSoonBand(btn.dataset.id, btn.dataset.name);
-        btn.querySelector('.sticker').textContent = `催更 ${n}`;
+        btn.querySelector('.sticker').textContent = u.voteBadge(n);
       };
     });
   }
 
   /* ==================== 3. 选边 ==================== */
   function showSideSelect(bandId) {
+    currentView = { fn: showSideSelect, args: [bandId] };
     coop = null;
-    const band = window.RR_BANDS[bandId];
+    const u = U();
+    const band = I.getBand(bandId);
     const tl = band.timeline.map(([yr, txt]) => `<li><b>${esc(yr)}</b><span>${esc(txt)}</span></li>`).join('');
     const sideCards = Object.keys(band.sides).map((sk) => {
       const s = band.sides[sk];
@@ -248,21 +290,21 @@
           <div class="nm">${esc(ch.name)}</div>
           <div class="small">${esc(ch.role)}</div>
           <div class="bl">${esc(s.blurb)}</div>
-          <div class="df">劝和难度 ${stars}</div>
+          <div class="df">${esc(u.difficulty)} ${stars}</div>
         </button>
       `;
     }).join('');
 
     render(`
-      <button class="btn ghost" id="back-crate" style="padding:8px 12px;font-size:12px;">← 换一张唱片</button>
+      <button class="btn ghost" id="back-crate" style="padding:8px 12px;font-size:12px;">${esc(u.changeRecord)}</button>
       <div class="paper band-hero">
         <div class="kicker">${esc(band.setting)} · ${esc(band.hook)}</div>
         <h2>${esc(band.name)}</h2>
-        <div class="cn">${esc(band.cn)}</div>
+        ${band.cn ? `<div class="cn">${esc(band.cn)}</div>` : ''}
         <ul class="timeline">${tl}</ul>
         <p class="premise">${esc(band.premise)}</p>
       </div>
-      <div class="kicker" style="margin-top:20px;">CHOOSE YOUR SIDE · 你想扮演谁？</div>
+      <div class="kicker" style="margin-top:20px;">${esc(u.chooseSide)}</div>
       <div class="sides">${sideCards}</div>
     `);
 
@@ -283,19 +325,21 @@
   }
 
   function showStation() {
-    const band = window.RR_BANDS[state.bandId];
+    currentView = { fn: showStation, args: [] };
+    const u = U();
+    const band = I.getBand(state.bandId);
     const side = band.sides[state.sideKey];
     const st = side.stations[state.step];
     const opp = band.characters[side.opp];
     const soft = state.g <= side.softAt;
-    const isCore = st.depth.includes('核心') || st.depth.includes('真心') || st.depth.includes('私聊');
+    const isCore = /核心|真心|私聊|CORE|DEEP|LATE|TALK/i.test(st.depth);
 
     const tracksHtml = side.stations.map((s, idx) => {
       const cls = idx < state.step ? 'done' : idx === state.step ? 'now' : '';
       return `<span class="t ${cls}">${s.id}</span>`;
     }).join('') + '<span class="t">B2</span>';
 
-    const metersHtml = cfg.stats.map((m) => `
+    const metersHtml = u.stats.map((m) => `
       <div class="meter" data-k="${m.key}">
         <div class="ml"><span>${m.icon} ${m.name}</span><span class="mv">${state[m.key]}</span></div>
         <div class="bar"><div class="fill" style="width:${state[m.key]}%"></div></div>
@@ -316,10 +360,10 @@
         <div class="tracks">
           <span class="side-l">TRACK</span>
           ${tracksHtml}
-          ${coop ? '<span class="t now" style="margin-left:auto;">2P 对账中</span>' : ''}
+          ${coop ? `<span class="t now" style="margin-left:auto;">${esc(u.coopTag)}</span>` : ''}
         </div>
         <div class="meters">${metersHtml}</div>
-        <div class="mood">对手状态：${esc(getMoodText(side, state.g))}</div>
+        <div class="mood">${esc(u.oppStatus)}${esc(getMoodText(side, state.g))}</div>
       </div>
 
       <div class="paper scene">
@@ -328,7 +372,7 @@
           <span class="depth ${isCore ? 'core' : ''}">${esc(st.depth)}</span>
         </div>
         <p class="sc">${esc(sceneText)}</p>
-        <button class="fact-btn" id="fact-toggle">📼 查看史实背景</button>
+        <button class="fact-btn" id="fact-toggle">${esc(u.factBtn)}</button>
         <div class="fact" id="fact-box">${esc(st.fact)}</div>
       </div>
 
@@ -346,7 +390,7 @@
         <div class="options" id="options">${optsHtml}</div>
         ${timerOn ? `
           <div class="timer"><div class="tf" id="tf"></div></div>
-          <div class="timer-l"><span>⏳ 思考时间</span><span id="t-sec">${st.timer}s</span></div>
+          <div class="timer-l"><span>${esc(u.thinkTime)}</span><span id="t-sec">${st.timer}s</span></div>
         ` : ''}
       </div>
       <div id="after-area"></div>
@@ -357,7 +401,7 @@
     };
 
     const promptText = E.promptFor(st, state, side);
-    typeText(document.getElementById('opp-prompt'), promptText, 20, () => {
+    typeText(document.getElementById('opp-prompt'), promptText, 18, () => {
       const ca = document.getElementById('choices-area');
       if (!ca) return;
       ca.style.display = 'block';
@@ -390,7 +434,7 @@
   }
 
   function showDeltaChips(d) {
-    cfg.stats.forEach((m) => {
+    U().stats.forEach((m) => {
       const val = d[m.key] || 0;
       const meter = app.querySelector(`.meter[data-k="${m.key}"]`);
       if (!meter) return;
@@ -419,7 +463,8 @@
     if (tBox) tBox.style.display = 'none';
     if (tLbl) tLbl.style.display = 'none';
 
-    const band = window.RR_BANDS[state.bandId];
+    const u = U();
+    const band = I.getBand(state.bandId);
     const side = band.sides[state.sideKey];
     const me = band.characters[side.me];
     const opp = band.characters[side.opp];
@@ -448,23 +493,25 @@
       `;
       dialog.appendChild(oppLine);
 
-      typeText(oppLine.querySelector('.rep'), opt.reply, 22, () => {
+      typeText(oppLine.querySelector('.rep'), opt.reply, 20, () => {
         const isLast = state.step >= side.stations.length;
         const after = document.getElementById('after-area');
         after.innerHTML = `
-          <button class="btn block next" id="next-btn">${isLast ? '进入终章 · 双盲抉择 →' : '下一站 →'}</button>
+          <button class="btn block next" id="next-btn">${esc(isLast ? u.toFinal : u.nextStation)}</button>
         `;
         document.getElementById('next-btn').onclick = () => {
           if (isLast) showFinalChoice();
           else showStation();
         };
       });
-    }, 320);
+    }, 300);
   }
 
   /* ==================== 5. 终章双盲 ==================== */
   function showFinalChoice() {
-    const band = window.RR_BANDS[state.bandId];
+    currentView = { fn: showFinalChoice, args: [] };
+    const u = U();
+    const band = I.getBand(state.bandId);
     const fcards = finalCardsFor(band);
 
     const cardsHtml = fcards.map((c, i) => `
@@ -478,8 +525,8 @@
     render(`
       <div class="final-head">
         <div class="kicker">TRACK B2 · FINAL DECISION</div>
-        <h2>后会有期抉择</h2>
-        <p class="small">${coop ? '你的搭子已经封好了底牌。现在，写下你的最终决定。' : '录制结束。你们各自走进不同的房间，写下最终决定。'}</p>
+        <h2>${esc(u.finalTitle)}</h2>
+        <p class="small">${esc(coop ? u.finalSubCoop : u.finalSubSolo)}</p>
       </div>
       <div class="cards" id="fcards">${cardsHtml}</div>
       <div id="reveal-area"></div>
@@ -498,7 +545,8 @@
       c.classList.add(c.dataset.key === myKey ? 'pick' : 'dim');
     });
 
-    const band = window.RR_BANDS[state.bandId];
+    const u = U();
+    const band = I.getBand(state.bandId);
     const side = band.sides[state.sideKey];
     const me = band.characters[side.me];
     const opp = band.characters[side.opp];
@@ -508,16 +556,16 @@
     const myCard = fcards.find((c) => c.key === myKey);
     const theirCard = fcards.find((c) => c.key === theirKey);
     const endKey = E.ending(myKey, theirKey);
-    const endObj = cfg.endings[endKey];
+    const endObj = u.endings[endKey];
 
     const rev = document.getElementById('reveal-area');
-    rev.innerHTML = `<p class="writing">${coop ? `正在拆开你搭子（${esc(opp.name)}）的信封` : `${esc(opp.name)} 正在写下他的决定`}</p>`;
+    rev.innerHTML = `<p class="writing">${esc(coop ? u.writingCoop(opp.name) : u.writingSolo(opp.name))}</p>`;
 
     setTimeout(() => {
       rev.innerHTML = `
         <div class="reveal">
           <div class="slot">
-            <div class="who">你（${esc(me.name)}）</div>
+            <div class="who">${esc(u.youLabel(me.name))}</div>
             <div class="flip on">
               <div class="face back">RIFT &amp; ROLL</div>
               <div class="face front"><div class="fn">${esc(myCard.name)}</div><div class="small">${esc(myCard.en)}</div></div>
@@ -525,7 +573,7 @@
           </div>
           <div class="vs">×</div>
           <div class="slot">
-            <div class="who">${coop ? `你的搭子（${esc(opp.name)}）` : esc(opp.name)}</div>
+            <div class="who">${esc(coop ? u.friendLabel(opp.name) : opp.name)}</div>
             <div class="flip" id="opp-flip">
               <div class="face back">SEALED</div>
               <div class="face front"><div class="fn">${esc(theirCard.name)}</div><div class="small">${esc(theirCard.en)}</div></div>
@@ -542,7 +590,7 @@
           if (endKey === 'oneway') histText = side.oneWay;
           if (endKey === 'onewayThem') histText = side.oneWayThem;
           if (coop) {
-            histText = `【双人对账】你演 ${me.name} 选了「${myCard.name}」，你的搭子演 ${opp.name} 选了「${theirCard.name}」。${histText}`;
+            histText = u.coopSummary(me.name, myCard.name, opp.name, theirCard.name) + histText;
           }
 
           document.getElementById('ending-area').innerHTML = `
@@ -551,7 +599,7 @@
               <h3 style="color:${endObj.color}">${esc(endObj.name)}</h3>
               <p>${esc(histText)}</p>
             </div>
-            <button class="btn block next" id="to-card">生成我的吵架人格卡 →</button>
+            <button class="btn block next" id="to-card">${esc(u.toCard)}</button>
           `;
           document.getElementById('to-card').onclick = () => showResult(myKey, theirKey, endKey, histText);
         }, 650);
@@ -561,35 +609,49 @@
 
   /* ==================== 6. 结果卡 ==================== */
   function showResult(myKey, theirKey, endKey, histText) {
-    const band = window.RR_BANDS[state.bandId];
+    currentView = { fn: showResult, args: [myKey, theirKey, endKey, histText] };
+    const u = U();
+    const band = I.getBand(state.bandId);
     const side = band.sides[state.sideKey];
     const me = band.characters[side.me];
     const opp = band.characters[side.opp];
     const ak = E.archetypeKey(state, cfg);
-    const arche = cfg.archetypes[ak];
-    const endObj = cfg.endings[endKey];
+    const arche = I.getArchetypes()[ak];
+    const endObj = u.endings[endKey];
     const totalUnlocked = saveEnding(band.id, state.sideKey, endKey);
     track('complete_game', { band: band.id, side: state.sideKey, ending: endKey, archetype: arche.name, coop: !!coop });
 
     const isLocal = ['localhost', '127.0.0.1', ''].includes(location.hostname);
-    const liveBaseUrl = isLocal && cfg.publicUrl ? cfg.publicUrl : `${location.origin}${location.pathname}`;
+    const baseUrl = isLocal && cfg.publicUrl ? cfg.publicUrl : `${location.origin}${location.pathname}`;
+    const qrUrl = isEn() ? `${baseUrl}?lang=en` : baseUrl;
 
     const cardData = {
+      isEn: isEn(),
       title: cfg.title,
-      subtitle: cfg.subtitle,
-      tagline: cfg.tagline,
-      disclaimer: cfg.disclaimer,
+      subtitle: u.subtitle,
+      tagline: u.tagline,
+      disclaimer: u.disclaimer,
       url: cfg.url,
-      qrUrl: liveBaseUrl,
-      qrDisplay: liveBaseUrl.replace(/^https?:\/\//, ''),
+      qrUrl,
+      qrDisplay: baseUrl.replace(/^https?:\/\//, ''),
       bandId: band.id,
       bandName: band.name,
-      bandCn: band.cn,
+      bandCn: band.cn || '',
       setting: band.setting,
       sleeveColor: band.sleeveColor,
       labelColor: band.labelColor,
       meName: me.name,
-      oppName: coop ? `${opp.name}（搭子）` : opp.name,
+      oppName: coop ? u.cardOppCoop(opp.name) : opp.name,
+      lblYouPlayed: u.cardYouPlayed,
+      lblOpp: u.cardOpp(coop ? u.cardOppCoop(opp.name) : opp.name),
+      lblStampSub: u.cardStampSub,
+      lblRarityTop: u.cardRarityTop,
+      lblRarityBot: u.cardRarityBot,
+      lblFeudType: u.cardFeudType,
+      lblTracklist: u.cardTracklist,
+      lblMatch: u.cardMatch(arche.match),
+      lblQr: u.cardQrLabel,
+      statLabels: u.stats.map((m) => `${m.icon} ${m.name}`),
       endingName: endObj.name,
       endingEn: endObj.en,
       endingColor: endObj.color,
@@ -610,22 +672,20 @@
     const dataUrl = canvas.toDataURL('image/png');
 
     const coopToken = E.encodeCoop({ b: band.id, s: state.sideKey, c: myKey, a: arche.name });
-    const coopUrl = `${location.origin}${location.pathname}?coop=${coopToken}`;
+    const coopUrl = `${location.origin}${location.pathname}?${isEn() ? 'lang=en&' : ''}coop=${coopToken}`;
 
     render(`
-      <div class="kicker center">${coop ? '2P CO-OP · 双人对账结果卡' : 'SIDE B · YOUR RECORD'}</div>
-      <img class="result-img" src="${dataUrl}" alt="${esc(arche.name)} 结果卡" />
-      <div class="save-tip">长按上方图片保存，或点击下方按钮下载</div>
-      <button class="btn block coop-btn" id="share-coop">🔗 甩给搭子，让 TA 演 ${esc(opp.name)} 决定散不散伙</button>
+      <div class="kicker center">${esc(coop ? u.resultKickerCoop : u.resultKickerSolo)}</div>
+      <img class="result-img" src="${dataUrl}" alt="${esc(arche.name)}" />
+      <div class="save-tip">${esc(u.saveTip)}</div>
+      <button class="btn block coop-btn" id="share-coop">${esc(u.shareCoopBtn(opp.name))}</button>
       <div class="actions">
-        <a class="btn" id="save-card" download="rift-and-roll-${band.id}-${state.sideKey}.png" href="${dataUrl}">⬇ 保存卡片</a>
-        <button class="btn ghost" id="replay-side">↻ 重玩另一视角</button>
+        <a class="btn" id="save-card" download="rift-and-roll-${band.id}-${state.sideKey}.png" href="${dataUrl}">${esc(u.saveBtn)}</a>
+        <button class="btn ghost" id="replay-side">${esc(u.replaySide)}</button>
       </div>
-      <button class="btn ghost block" id="back-to-crate" style="margin-top:10px;">← 回唱片箱</button>
-      <div class="collection">已收集结局：${totalUnlocked} · 已开放 ${cfg.roster.filter((b) => b.status === 'live').length} 支乐队 × 双视角</div>
-      <div class="paper ask-friend">
-        现实里，有没有一个很久没联系、但你其实还记得名字的朋友？
-      </div>
+      <button class="btn ghost block" id="back-to-crate" style="margin-top:10px;">${esc(u.backCrate)}</button>
+      <div class="collection">${esc(u.collection(totalUnlocked, cfg.roster.filter((b) => b.status === 'live').length))}</div>
+      <div class="paper ask-friend">${esc(u.askFriend)}</div>
     `);
 
     document.getElementById('save-card').onclick = () => {
@@ -635,9 +695,9 @@
       track('share_coop', { band: band.id, side: state.sideKey });
       try {
         await navigator.clipboard.writeText(coopUrl);
-        showToast(`✅ 已复制链接！发给搭子，TA 演完 ${opp.name} 就能双盲对账`);
+        showToast(u.copiedToast(opp.name));
       } catch {
-        prompt('复制下面链接发给你的搭子：', coopUrl);
+        prompt(u.copyPrompt, coopUrl);
       }
     };
     document.getElementById('replay-side').onclick = () => showSideSelect(band.id);
