@@ -27,7 +27,9 @@ window.RR_I18N = (function () {
       startBtn: '▶ 放上唱片 / START',
       timerToggle: '开启限时模式（超时将自动选择沉默）',
       crateTitle: '选一张你想调解的唱片',
-      crateSub: (live, soon) => `已上架 ${live} 支乐队完整双视角，点击灰色唱片可投票催更其余 ${soon} 支。`,
+      crateSub: (live, soon) => soon > 0
+        ? `已上架 ${live} 支乐队完整双视角，点击灰色唱片可投票催更其余 ${soon} 支。`
+        : `全部 ${live} 支经典乐队完整双视角已上架，挑一张开玩吧。`,
       back: '← 返回',
       unlocked: (n) => `已解锁结局：${n}`,
       voteBadge: (n) => (n > 0 ? `催更 ${n}` : '催更'),
@@ -109,7 +111,9 @@ window.RR_I18N = (function () {
       startBtn: '▶ DROP THE NEEDLE / START',
       timerToggle: 'Timed mode (stay silent if time runs out)',
       crateTitle: 'Pick a feud to mediate',
-      crateSub: (live, soon) => `${live} classic bands playable from both sides. Tap any grey sleeve to vote for the next ${soon}.`,
+      crateSub: (live, soon) => soon > 0
+        ? `${live} classic bands playable from both sides. Tap any grey sleeve to vote for the next ${soon}.`
+        : `All ${live} classic bands are live from both sides. Pick a record to begin.`,
       back: '← Back',
       unlocked: (n) => `Endings unlocked: ${n}`,
       voteBadge: (n) => (n > 0 ? `VOTE ${n}` : 'VOTE'),

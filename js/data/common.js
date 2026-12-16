@@ -59,9 +59,9 @@ window.RR_CONFIG = {
     { id: 'floyd', name: 'Pink Floyd', pair: 'Waters × Gilmour', status: 'live', color: '#222b3a' },
     { id: 'doors', name: 'The Doors', pair: 'Densmore × Manzarek', status: 'live', color: '#6a3a2a' },
     { id: 'libertines', name: 'The Libertines', pair: 'Pete × Carl', status: 'live', color: '#8a2a4a' },
-    { id: 'police', name: 'The Police', pair: 'Sting × Copeland', status: 'soon', color: '#b8962e' },
-    { id: 'sg', name: 'Simon & Garfunkel', pair: 'Paul × Art', status: 'soon', color: '#4a6a4a' },
-    { id: 'fleetwood', name: 'Fleetwood Mac', pair: 'Lindsey × Stevie', status: 'soon', color: '#7a4a6a' },
-    { id: 'metallica', name: 'Metallica', pair: 'Lars × Mustaine', status: 'soon', color: '#333333' }
+    { id: 'police', name: 'The Police', pair: 'Sting × Copeland', status: 'live', color: '#b8962e' },
+    { id: 'sg', name: 'Simon & Garfunkel', pair: 'Paul × Art', status: 'live', color: '#4a6a4a' },
+    { id: 'fleetwood', name: 'Fleetwood Mac', pair: 'Lindsey × Stevie', status: 'live', color: '#7a4a6a' },
+    { id: 'metallica', name: 'Metallica', pair: 'Lars × Mustaine', status: 'live', color: '#333333' }
   ]
 };

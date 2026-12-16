@@ -4,7 +4,7 @@ const path = require('path');
 const vm = require('vm');
 const ctx = { window: {}, globalThis: {} };
 vm.createContext(ctx);
-for (const f of ['js/data/common.js', 'js/data/gnr.js', 'js/data/beatles.js', 'js/data/oasis.js', 'js/data/stones.js', 'js/data/zeppelin.js', 'js/data/roses.js', 'js/data/blur.js', 'js/data/smiths.js', 'js/data/floyd.js', 'js/data/doors.js', 'js/data/libertines.js', 'js/engine.js']) {
+for (const f of ['js/data/common.js', 'js/data/gnr.js', 'js/data/beatles.js', 'js/data/oasis.js', 'js/data/stones.js', 'js/data/zeppelin.js', 'js/data/roses.js', 'js/data/blur.js', 'js/data/smiths.js', 'js/data/floyd.js', 'js/data/doors.js', 'js/data/libertines.js', 'js/data/police.js', 'js/data/sg.js', 'js/data/fleetwood.js', 'js/data/metallica.js', 'js/engine.js']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), ctx);
 }
 const cfg = ctx.window.RR_CONFIG;
